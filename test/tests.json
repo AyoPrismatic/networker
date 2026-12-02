@@ -1,0 +1,31 @@
+{
+	"passed": 24,
+	"failed": 0,
+	"known_failures": 0,
+	"tests": [
+		{"id": "module/surface", "status": "pass"},
+		{"id": "new/server-only-and-client-only", "status": "pass"},
+		{"id": "new/remote-layout", "status": "pass"},
+		{"id": "new/duplicate-tag-errors", "status": "pass"},
+		{"id": "new/access-needs-module", "status": "pass"},
+		{"id": "new/client-waits-for-server", "status": "pass"},
+		{"id": "new/instance-tag", "status": "pass"},
+		{"id": "new/not-running", "status": "pass"},
+		{"id": "client/fire-and-fetch", "status": "pass"},
+		{"id": "client/nil-arguments-keep-their-place", "status": "pass"},
+		{"id": "client/restricted-methods", "status": "pass"},
+		{"id": "client/metatable-methods", "status": "pass"},
+		{"id": "client/add-access-later", "status": "pass"},
+		{"id": "client/access-entry-must-be-function", "status": "pass"},
+		{"id": "client/one-function-two-names", "status": "pass"},
+		{"id": "server/fire-targets", "status": "pass"},
+		{"id": "server/missing-client-method-errors", "status": "pass"},
+		{"id": "server/recipients", "status": "pass"},
+		{"id": "server/recipients-changed-while-firing", "status": "pass"},
+		{"id": "server/set", "status": "pass"},
+		{"id": "server/false-values", "status": "pass"},
+		{"id": "destroy/server-destroys-client-and-frees-the-tag", "status": "pass"},
+		{"id": "destroy/server-with-instance-clears-the-attribute", "status": "pass"},
+		{"id": "destroy/twice", "status": "pass"}
+	]
+}
