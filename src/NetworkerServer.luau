@@ -236,13 +236,24 @@ end
 	@return ()  
 ]=]
 function NetworkerServer.fireAllExcept(self: NetworkerServer, players: PlayerGroup, method: string, ...: any?): ()
+	local event = self.event
 	if typeof(players) == "Instance" then
-		players = { players }
+		for _, player in Players:GetPlayers() do
+			if player ~= players then
+				event:FireClient(player, method, ...)
+			end
+		end
+		return
+	end
+
+	local excluded = {}
+	for _, player in players :: { Player } do
+		excluded[player] = true
 	end
 
 	for _, player in Players:GetPlayers() do
-		if not table.find(players :: { Player }, player) then
-			self.event:FireClient(player, method, ...)
+		if not excluded[player] then
+			event:FireClient(player, method, ...)
 		end
 	end
 end
