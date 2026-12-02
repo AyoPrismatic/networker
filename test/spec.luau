@@ -4,7 +4,7 @@
 -- no upstream test suite. Results by id go to test/tests.json.
 
 local H = require("./harness")
-local test, eq, deepEq, throws = H.test, H.eq, H.deepEq, H.throws
+local test, known, eq, deepEq, throws = H.test, H.known, H.eq, H.deepEq, H.throws
 local task, S = H.task, H.scheduler
 
 H.env.server, H.env.client = true, true
@@ -339,6 +339,82 @@ test("destroy/twice", function()
 	client:destroy()
 	server:destroy()
 	server:destroy()
+end)
+
+-- Upstream 0.3.1 bugs ------------------------------------------------------------
+
+known("bug/destroying-one-client-keeps-the-others", "upstream bug: client destroy() destroys the shared remote folder", function()
+	local count = 0
+	local module = {}
+	function module:ping()
+		count += 1
+	end
+	local server, first = pair({}, {}, module)
+	local second = Networker.client.new(server.networkTag, module)
+	first:destroy()
+	server:fireAll("ping")
+	eq(count, 1)
+	second:getServerChangedSignal("x")
+	eq(remotes:FindFirstChild(server.networkTag) ~= nil, true)
+	eq(Networker.client.new(server.networkTag, module).networkTag, server.networkTag)
+end)
+
+known("bug/failed-constructor-leaves-nothing", "upstream bug: folder and attribute stay after a failed validation", function()
+	local part = H.instance("Folder", "Part")
+	local before = #remotes:GetChildren()
+	throws(function()
+		Networker.server.new(part, { value = 5 }, { 5 })
+	end, "must be a function")
+	eq(part:GetAttribute("__networkTag"), nil)
+	eq(#remotes:GetChildren(), before)
+	Networker.server.new(part)
+end)
+
+known("bug/failed-access-registration-adds-nothing", "upstream bug: earlier entries stay callable", function()
+	local module = { bad = 5 }
+	function module:good() end
+	local server, client = pair()
+	throws(function()
+		server:addClientAccess(module, { module.good, module.bad })
+	end, "must be a function")
+	client:fire("good")
+	eq(#S.warnings, 1)
+	server:addClientAccess(module, { module.good })
+end)
+
+known("bug/odd-method-selectors-only-warn", "upstream bug: a client can make the server error with a non-string method", function()
+	local _, client = pair()
+	for _, selector in { {}, true, H.instance("Folder", "x") } do
+		client:fire(selector)
+	end
+	client:fire(nil)
+	eq(#S.warnings, 4)
+end)
+
+known("bug/no-arguments-stay-no-arguments", "upstream bug: the client method gets one nil", function()
+	local n
+	local module = {}
+	function module:ping(...)
+		n = select("#", ...)
+	end
+	local server = pair({}, {}, module)
+	server:fireAll("ping")
+	eq(n, 0)
+	server:fireAll("ping", nil, nil)
+	eq(n, 2)
+end)
+
+known("bug/strict-index-metatable", "upstream bug: a function __index is called as an iterator", function()
+	local module = setmetatable({}, {
+		__index = function(_, key)
+			error(`{tostring(key)} is not a valid member`)
+		end,
+	})
+	function module:get()
+		return 1
+	end
+	local _, client = pair(module, { "get" })
+	eq(client:fetch("get"), 1)
 end)
 
 H.finish("test/tests.json")
