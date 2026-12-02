@@ -384,7 +384,7 @@ test("bug/failed-access-registration-adds-nothing", function()
 	server:addClientAccess(module, { module.good })
 end)
 
-known("bug/odd-method-selectors-only-warn", "upstream bug: a client can make the server error with a non-string method", function()
+test("bug/odd-method-selectors-only-warn", function()
 	local _, client = pair()
 	for _, selector in { {}, true, H.instance("Folder", "x") } do
 		client:fire(selector)
@@ -516,7 +516,7 @@ test("client/overridden-method-can-still-be-listed", function()
 	eq(Networker.client.new(name, {}):fetch("get"), "class")
 end)
 
-known("bug/long-method-names-are-cut-in-warnings", "upstream bug: a client chooses the size of the server's log line", function()
+test("bug/long-method-names-are-cut-in-warnings", function()
 	local _, client = pair()
 	client:fire(string.rep("x", 100000))
 	eq(#S.warnings[1] < 300, true)

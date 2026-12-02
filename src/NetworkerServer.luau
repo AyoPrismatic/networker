@@ -91,7 +91,7 @@ function NetworkerServer.new(networkTag: NetworkTag, module: {}?, clientAccess: 
 	local function callback(player: Player, method: string, ...: any?): ...any?
 		local access = self._accessLookup[method]
 		if not access then
-			warn(method .. " does not exist or is restricted for ", networkTag)
+			warn(string.sub(tostring(method), 1, 100) .. " does not exist or is restricted for ", networkTag)
 			return
 		end
 

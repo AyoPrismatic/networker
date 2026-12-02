@@ -1,7 +1,7 @@
 {
-	"passed": 36,
+	"passed": 38,
 	"failed": 0,
-	"known_failures": 4,
+	"known_failures": 2,
 	"tests": [
 		{"id": "module/surface", "status": "pass"},
 		{"id": "new/server-only-and-client-only", "status": "pass"},
@@ -30,7 +30,7 @@
 		{"id": "bug/destroying-one-client-keeps-the-others", "status": "pass"},
 		{"id": "bug/failed-constructor-leaves-nothing", "status": "pass"},
 		{"id": "bug/failed-access-registration-adds-nothing", "status": "pass"},
-		{"id": "bug/odd-method-selectors-only-warn", "status": "known_failure", "note": "upstream bug: a client can make the server error with a non-string method"},
+		{"id": "bug/odd-method-selectors-only-warn", "status": "pass"},
 		{"id": "bug/no-arguments-stay-no-arguments", "status": "pass"},
 		{"id": "bug/strict-index-metatable", "status": "pass"},
 		{"id": "bug/recreate-client-after-destroy", "status": "pass"},
@@ -40,7 +40,7 @@
 		{"id": "bug/protected-metatable", "status": "pass"},
 		{"id": "client/same-method-listed-twice-errors", "status": "pass"},
 		{"id": "client/overridden-method-can-still-be-listed", "status": "pass"},
-		{"id": "bug/long-method-names-are-cut-in-warnings", "status": "known_failure", "note": "upstream bug: a client chooses the size of the server's log line"},
+		{"id": "bug/long-method-names-are-cut-in-warnings", "status": "pass"},
 		{"id": "bug/destroyed-server-drops-its-callback", "status": "known_failure", "note": "upstream bug: OnServerInvoke keeps the module alive"},
 		{"id": "bug/second-module-copy-shares-the-remotes-folder", "status": "known_failure", "note": "upstream bug: an Actor's copy creates a second _remotes folder"}
 	]
