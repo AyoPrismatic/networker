@@ -1,3 +1,13 @@
+> **AI-improved fork.** This is `ayoprismatic/networker`, a fork of [Networker](https://github.com/leifstout/networker) by Leif Stout.
+> Its changes were made with AI assistance (Claude) and checked against a contract suite (`test/spec.luau`) that runs on the original source too.
+> It is not affiliated with or endorsed by the upstream author. For the original package, use `leifstout/networker` on Wally.
+>
+> ```toml
+> Networker = "ayoprismatic/networker@^1.0.0"
+> ```
+>
+> Every change is listed in [CHANGELOG.md](CHANGELOG.md).
+
 # Networker
 A complete replacement for RemoteEvents
 
