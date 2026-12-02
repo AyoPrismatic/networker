@@ -117,30 +117,40 @@ end
 	@return ()  
 ]=]
 function NetworkerServer.addClientAccess(self: NetworkerServer, module: any, methods: { any }): ()
-	local function addAccess(accessModule: any)
-		for _, method in methods do
-			for funcName, func in accessModule do
-				if func ~= method then
-					continue
-				end
-
-				assert(self._accessLookup[funcName] == nil, "Client access method already exists: " .. funcName)
-				assert(type(func) == "function", "Client access method must be a function: " .. funcName)
-
-				self._accessLookup[funcName] = {
-					module = module,
-					method = method,
-				}
-			end
-		end
+	local listed: { [any]: number } = {}
+	for _, method in methods do
+		listed[method] = (listed[method] or 0) + 1
 	end
 
-	addAccess(module)
+	local found: { [string]: any } = {}
+	local visited = {}
+	local accessModule = module
+	while type(accessModule) == "table" and not visited[accessModule] do
+		visited[accessModule] = true
+		for funcName, func in accessModule do
+			-- A method can show up again further up the chain.
+			if not listed[func] or found[funcName] == func then
+				continue
+			end
 
-	local metatable = getmetatable(module)
-	local metatableModule = if metatable then metatable.__index else metatable
-	if metatableModule then
-		addAccess(metatableModule)
+			if self._accessLookup[funcName] or found[funcName] or listed[func] > 1 then
+				error("Client access method already exists: " .. funcName, 0)
+			elseif type(func) ~= "function" then
+				error("Client access method must be a function: " .. funcName, 0)
+			end
+
+			found[funcName] = func
+		end
+
+		local metatable = getmetatable(accessModule)
+		accessModule = if type(metatable) == "table" then metatable.__index else nil
+	end
+
+	for funcName, method in found do
+		self._accessLookup[funcName] = {
+			module = module,
+			method = method,
+		}
 	end
 end
 

@@ -34,7 +34,9 @@ local function object(methods, keys)
 	return function()
 		local module, list = {}, {}
 		for i = 1, keys do
-			local function fn() end
+			local function fn()
+				return i -- an upvalue, or Luau would share one closure
+			end
 			module[`key{i}`] = fn
 			if i <= methods then
 				list[i] = fn

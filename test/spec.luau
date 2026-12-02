@@ -372,7 +372,7 @@ known("bug/failed-constructor-leaves-nothing", "upstream bug: folder and attribu
 	Networker.server.new(part)
 end)
 
-known("bug/failed-access-registration-adds-nothing", "upstream bug: earlier entries stay callable", function()
+test("bug/failed-access-registration-adds-nothing", function()
 	local module = { bad = 5 }
 	function module:good() end
 	local server, client = pair()
@@ -406,7 +406,7 @@ test("bug/no-arguments-stay-no-arguments", function()
 	eq(n, 2)
 end)
 
-known("bug/strict-index-metatable", "upstream bug: a function __index is called as an iterator", function()
+test("bug/strict-index-metatable", function()
 	local module = setmetatable({}, {
 		__index = function(_, key)
 			error(`{tostring(key)} is not a valid member`)
@@ -452,7 +452,7 @@ test("destroy/client-fire-and-fetch-error-afterwards", function()
 	end)
 end)
 
-known("bug/inherited-access-methods", "upstream bug: only one __index level is searched", function()
+test("bug/inherited-access-methods", function()
 	local base = {}
 	base.__index = base
 	function base:fromBase()
@@ -469,7 +469,7 @@ known("bug/inherited-access-methods", "upstream bug: only one __index level is s
 	eq(client:fetch("fromBase"), "base")
 end)
 
-known("bug/method-copied-from-the-class", "upstream bug: the same method on both levels counts as a duplicate", function()
+test("bug/method-copied-from-the-class", function()
 	local class = {}
 	class.__index = class
 	function class:get()
@@ -484,7 +484,7 @@ known("bug/method-copied-from-the-class", "upstream bug: the same method on both
 	eq(client:fetch("get"), "x")
 end)
 
-known("bug/protected-metatable", "upstream bug: errors on a non-table __metatable", function()
+test("bug/protected-metatable", function()
 	local module = setmetatable({}, { __metatable = true })
 	function module:get()
 		return 1
