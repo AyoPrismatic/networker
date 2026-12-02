@@ -24,6 +24,8 @@ export type NetworkerClient = typeof(setmetatable(
 		networkTag: NetworkTag,
 		remotes: RemotesContainer,
 		instanceConn: RBXScriptConnection?,
+		event: RemoteEvent?,
+		func: RemoteFunction?,
 		eventConn: RBXScriptConnection?,
 		destroyingConn: RBXScriptConnection?,
 		changedSignals: { [string]: Signal.Signal<any> },
@@ -64,8 +66,9 @@ function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClien
 
 	local remotes = script.Parent:WaitForChild("_remotes"):WaitForChild(self.networkTag) :: RemotesContainer
 	local event = remotes:WaitForChild("RemoteEvent") :: RemoteEvent
-	remotes:WaitForChild("RemoteFunction")
 	self.remotes = remotes
+	self.event = event
+	self.func = remotes:WaitForChild("RemoteFunction") :: RemoteFunction
 
 	self.destroyingConn = remotes.Destroying:Once(function()
 		self:destroy()
@@ -111,8 +114,11 @@ end
 	@return ()  
 ]=]
 function NetworkerClient.fire(self: NetworkerClient, method: string, ...: any?): ()
-	if RunService:IsRunning() then
-		self.remotes.RemoteEvent:FireServer(method, ...)
+	local event = self.event
+	if event then
+		event:FireServer(method, ...)
+	elseif RunService:IsRunning() then
+		error("Attempt to fire a destroyed NetworkerClient", 2)
 	end
 end
 
@@ -124,11 +130,14 @@ end
 	@yields
 ]=]
 function NetworkerClient.fetch(self: NetworkerClient, method: string, ...: any): ...any
-	if not RunService:IsRunning() then
-		return nil
+	local func = self.func
+	if func then
+		return func:InvokeServer(method, ...)
+	elseif RunService:IsRunning() then
+		error("Attempt to fetch from a destroyed NetworkerClient", 2)
 	end
 
-	return self.remotes.RemoteFunction:InvokeServer(method, ...)
+	return nil
 end
 
 --[=[
@@ -141,8 +150,9 @@ function NetworkerClient.destroy(self: NetworkerClient): ()
 		-- The folder is shared with every other client on this tag and would not replicate again,
 		-- so only this client lets go of it. fire and fetch error from here on.
 		self.remotes = nil :: any
-		local event = remotes:FindFirstChild("RemoteEvent") :: RemoteEvent?
-		if event and not drainedEvents[event] then
+		local event = self.event :: RemoteEvent
+		self.event, self.func = nil, nil
+		if not drainedEvents[event] then
 			drainedEvents[event] = true
 			event.OnClientEvent:Connect(function() end)
 		end
