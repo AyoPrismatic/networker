@@ -1,7 +1,7 @@
 {
-	"passed": 24,
+	"passed": 27,
 	"failed": 0,
-	"known_failures": 6,
+	"known_failures": 13,
 	"tests": [
 		{"id": "module/surface", "status": "pass"},
 		{"id": "new/server-only-and-client-only", "status": "pass"},
@@ -32,6 +32,16 @@
 		{"id": "bug/failed-access-registration-adds-nothing", "status": "known_failure", "note": "upstream bug: earlier entries stay callable"},
 		{"id": "bug/odd-method-selectors-only-warn", "status": "known_failure", "note": "upstream bug: a client can make the server error with a non-string method"},
 		{"id": "bug/no-arguments-stay-no-arguments", "status": "known_failure", "note": "upstream bug: the client method gets one nil"},
-		{"id": "bug/strict-index-metatable", "status": "known_failure", "note": "upstream bug: a function __index is called as an iterator"}
+		{"id": "bug/strict-index-metatable", "status": "known_failure", "note": "upstream bug: a function __index is called as an iterator"},
+		{"id": "bug/recreate-client-after-destroy", "status": "known_failure", "note": "upstream bug: the second client waits forever"},
+		{"id": "destroy/client-fire-and-fetch-error-afterwards", "status": "pass"},
+		{"id": "bug/inherited-access-methods", "status": "known_failure", "note": "upstream bug: only one __index level is searched"},
+		{"id": "bug/method-copied-from-the-class", "status": "known_failure", "note": "upstream bug: the same method on both levels counts as a duplicate"},
+		{"id": "bug/protected-metatable", "status": "known_failure", "note": "upstream bug: errors on a non-table __metatable"},
+		{"id": "client/same-method-listed-twice-errors", "status": "pass"},
+		{"id": "client/overridden-method-can-still-be-listed", "status": "pass"},
+		{"id": "bug/long-method-names-are-cut-in-warnings", "status": "known_failure", "note": "upstream bug: a client chooses the size of the server's log line"},
+		{"id": "bug/destroyed-server-drops-its-callback", "status": "known_failure", "note": "upstream bug: OnServerInvoke keeps the module alive"},
+		{"id": "bug/second-module-copy-shares-the-remotes-folder", "status": "known_failure", "note": "upstream bug: an Actor's copy creates a second _remotes folder"}
 	]
 }

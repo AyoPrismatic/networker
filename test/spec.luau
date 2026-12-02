@@ -3,11 +3,13 @@
 -- (optional arg: id filter). Server and client run in one process on fake remotes; there is
 -- no upstream test suite. Results by id go to test/tests.json.
 
+local fs = require("@lune/fs")
 local H = require("./harness")
 local test, known, eq, deepEq, throws = H.test, H.known, H.eq, H.deepEq, H.throws
 local task, S = H.task, H.scheduler
 
 H.env.server, H.env.client = true, true
+local serverSource = fs.readFile("src/NetworkerServer.luau")
 local packages = H.tree("Packages", "Packages", H.services.ReplicatedStorage)
 local networker = H.tree("src", "networker", packages)
 local Networker = H.require(networker)
@@ -415,6 +417,130 @@ known("bug/strict-index-metatable", "upstream bug: a function __index is called 
 	end
 	local _, client = pair(module, { "get" })
 	eq(client:fetch("get"), 1)
+end)
+
+-- The folder still exists on the server and does not replicate again, so a client must be
+-- able to attach again. A remote without listeners queues events for the next client, so
+-- one connection that drops them has to stay.
+known("bug/recreate-client-after-destroy", "upstream bug: the second client waits forever", function()
+	local log = {}
+	local module = {}
+	function module:ping(value)
+		table.insert(log, value)
+	end
+	local server, client = pair({}, {}, module)
+	for i = 1, 3 do
+		client:destroy()
+		eq(#server.event.OnClientEvent.list, 1, "draining connection")
+		server:fireAll("ping", "lost")
+		task.spawn(function()
+			client = Networker.client.new(server.networkTag, module)
+		end)
+		server:fireAll("ping", i)
+	end
+	deepEq(log, { 1, 2, 3 })
+end)
+
+test("destroy/client-fire-and-fetch-error-afterwards", function()
+	local _, client = pair()
+	client:destroy()
+	throws(function()
+		client:fire("x")
+	end)
+	throws(function()
+		client:fetch("x")
+	end)
+end)
+
+known("bug/inherited-access-methods", "upstream bug: only one __index level is searched", function()
+	local base = {}
+	base.__index = base
+	function base:fromBase()
+		return "base"
+	end
+	local class = setmetatable({}, base)
+	class.__index = class
+	function class:fromClass()
+		return "class"
+	end
+	local object = setmetatable({}, class)
+	local _, client = pair(object, { "fromBase", "fromClass" })
+	eq(client:fetch("fromClass"), "class")
+	eq(client:fetch("fromBase"), "base")
+end)
+
+known("bug/method-copied-from-the-class", "upstream bug: the same method on both levels counts as a duplicate", function()
+	local class = {}
+	class.__index = class
+	function class:get()
+		return "x"
+	end
+	local _, client = pair(setmetatable({ get = class.get }, class), { "get" })
+	eq(client:fetch("get"), "x")
+	local selfIndexed = { get = class.get }
+	selfIndexed.__index = selfIndexed
+	setmetatable(selfIndexed, selfIndexed)
+	_, client = pair(selfIndexed, { "get" })
+	eq(client:fetch("get"), "x")
+end)
+
+known("bug/protected-metatable", "upstream bug: errors on a non-table __metatable", function()
+	local module = setmetatable({}, { __metatable = true })
+	function module:get()
+		return 1
+	end
+	local _, client = pair(module, { "get" })
+	eq(client:fetch("get"), 1)
+end)
+
+test("client/same-method-listed-twice-errors", function()
+	local module = {}
+	function module:a() end
+	throws(function()
+		Networker.server.new(newTag(), module, { module.a, module.a })
+	end, "Client access method already exists: a")
+end)
+
+test("client/overridden-method-can-still-be-listed", function()
+	local class = {}
+	class.__index = class
+	function class:get()
+		return "class"
+	end
+	local object = setmetatable({}, class)
+	function object:get()
+		return "object"
+	end
+	local name = newTag()
+	Networker.server.new(name, object, { class.get })
+	eq(Networker.client.new(name, {}):fetch("get"), "class")
+end)
+
+known("bug/long-method-names-are-cut-in-warnings", "upstream bug: a client chooses the size of the server's log line", function()
+	local _, client = pair()
+	client:fire(string.rep("x", 100000))
+	eq(#S.warnings[1] < 300, true)
+	client:fire(string.rep("y", 100))
+	eq(string.find(S.warnings[2], string.rep("y", 100), 1, true), 1)
+end)
+
+known("bug/destroyed-server-drops-its-callback", "upstream bug: OnServerInvoke keeps the module alive", function()
+	local server = pair()
+	local func = server.func
+	server:destroy()
+	eq(func.OnServerInvoke, nil)
+end)
+
+known("bug/second-module-copy-shares-the-remotes-folder", "upstream bug: an Actor's copy creates a second _remotes folder", function()
+	local again = H.module("NetworkerServerCopy", networker, serverSource)
+	H.require(again)
+	local folders = 0
+	for _, child in networker:GetChildren() do
+		if child.Name == "_remotes" then
+			folders += 1
+		end
+	end
+	eq(folders, 1)
 end)
 
 H.finish("test/tests.json")
