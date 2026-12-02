@@ -345,7 +345,7 @@ end)
 
 -- Upstream 0.3.1 bugs ------------------------------------------------------------
 
-known("bug/destroying-one-client-keeps-the-others", "upstream bug: client destroy() destroys the shared remote folder", function()
+test("bug/destroying-one-client-keeps-the-others", function()
 	local count = 0
 	local module = {}
 	function module:ping()
@@ -422,7 +422,7 @@ end)
 -- The folder still exists on the server and does not replicate again, so a client must be
 -- able to attach again. A remote without listeners queues events for the next client, so
 -- one connection that drops them has to stay.
-known("bug/recreate-client-after-destroy", "upstream bug: the second client waits forever", function()
+test("bug/recreate-client-after-destroy", function()
 	local log = {}
 	local module = {}
 	function module:ping(value)

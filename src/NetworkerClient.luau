@@ -8,6 +8,10 @@ local NetworkerUtils = require(script.Parent.NetworkerUtils)
 type NetworkTag = NetworkerUtils.NetworkTag
 type RemotesContainer = NetworkerUtils.RemotesContainer
 
+-- Remotes that already have a connection which drops events. Without any connection the
+-- engine queues them and replays them into the next client on the same tag.
+local drainedEvents: { [RemoteEvent]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
 --[=[
 	NetworkerClient facilitates the communication of client-sided networking and handles server networking instructions  
 	@class NetworkerClient  
@@ -20,6 +24,8 @@ export type NetworkerClient = typeof(setmetatable(
 		networkTag: NetworkTag,
 		remotes: RemotesContainer,
 		instanceConn: RBXScriptConnection?,
+		eventConn: RBXScriptConnection?,
+		destroyingConn: RBXScriptConnection?,
 		changedSignals: { [string]: Signal.Signal<any> },
 	},
 	NetworkerClient
@@ -59,11 +65,11 @@ function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClien
 	local remotes = script.Parent:WaitForChild("_remotes"):WaitForChild(self.networkTag) :: RemotesContainer
 	self.remotes = remotes
 
-	remotes.Destroying:Once(function()
+	self.destroyingConn = remotes.Destroying:Once(function()
 		self:destroy()
 	end)
 
-	remotes.RemoteEvent.OnClientEvent:Connect(function(method: string, key: string, ...: any?)
+	self.eventConn = remotes.RemoteEvent.OnClientEvent:Connect(function(method: string, key: string, ...: any?)
 		if method == NetworkerUtils.SET_TAG then
 			module[key] = ...
 			if self.changedSignals[key] then
@@ -124,8 +130,22 @@ end
 	@return ()  
 ]=]
 function NetworkerClient.destroy(self: NetworkerClient): ()
-	if self.remotes then
-		self.remotes:Destroy()
+	local remotes = self.remotes
+	if remotes then
+		-- The folder is shared with every other client on this tag and would not replicate again,
+		-- so only this client lets go of it. fire and fetch error from here on.
+		self.remotes = nil :: any
+		local event = remotes:FindFirstChild("RemoteEvent") :: RemoteEvent?
+		if event and not drainedEvents[event] then
+			drainedEvents[event] = true
+			event.OnClientEvent:Connect(function() end)
+		end
+		if self.eventConn then
+			self.eventConn:Disconnect()
+		end
+		if self.destroyingConn then
+			self.destroyingConn:Disconnect()
+		end
 	end
 	for _, signal in self.changedSignals do
 		signal:Destroy()
