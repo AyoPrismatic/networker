@@ -7,9 +7,12 @@ local NetworkerUtils = require(script.Parent.NetworkerUtils)
 
 local RemoteContainter: Folder
 if RunService:IsRunning() and RunService:IsServer() then
-	RemoteContainter = Instance.new("Folder")
-	RemoteContainter.Name = "_remotes"
-	RemoteContainter.Parent = script.Parent
+	RemoteContainter = script.Parent:FindFirstChild("_remotes") :: Folder
+	if not RemoteContainter then
+		RemoteContainter = Instance.new("Folder")
+		RemoteContainter.Name = "_remotes"
+		RemoteContainter.Parent = script.Parent
+	end
 end
 
 type NetworkTag = NetworkerUtils.NetworkTag

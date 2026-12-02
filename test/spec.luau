@@ -531,7 +531,7 @@ test("bug/destroyed-server-drops-its-callback", function()
 	eq(func.OnServerInvoke, nil)
 end)
 
-known("bug/second-module-copy-shares-the-remotes-folder", "upstream bug: an Actor's copy creates a second _remotes folder", function()
+test("bug/second-module-copy-shares-the-remotes-folder", function()
 	local again = H.module("NetworkerServerCopy", networker, serverSource)
 	H.require(again)
 	local folders = 0
