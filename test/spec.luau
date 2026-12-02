@@ -361,7 +361,7 @@ test("bug/destroying-one-client-keeps-the-others", function()
 	eq(Networker.client.new(server.networkTag, module).networkTag, server.networkTag)
 end)
 
-known("bug/failed-constructor-leaves-nothing", "upstream bug: folder and attribute stay after a failed validation", function()
+test("bug/failed-constructor-leaves-nothing", function()
 	local part = H.instance("Folder", "Part")
 	local before = #remotes:GetChildren()
 	throws(function()

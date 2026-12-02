@@ -78,16 +78,10 @@ function NetworkerServer.new(networkTag: NetworkTag, module: {}?, clientAccess: 
 		local newTag = HttpService:GenerateGUID(false):sub(1, 13)
 		self.instance = instance
 		self.networkTag = newTag
-		instance:SetAttribute(NetworkerUtils.INSTANCE_ATTRIBUTE, newTag)
-
-		self.instanceConn = instance.Destroying:Once(function()
-			self:destroy()
-		end)
 	end
 
 	remotes.Name = self.networkTag :: string
 	assert(RemoteContainter:FindFirstChild(remotes.Name) == nil, "NetworkerServer with the same name already exists")
-	remotes.Parent = RemoteContainter
 
 	if clientAccess then
 		assert(module, "Module must be provided if clientAccess is specified")
@@ -106,6 +100,17 @@ function NetworkerServer.new(networkTag: NetworkTag, module: {}?, clientAccess: 
 
 	event.OnServerEvent:Connect(callback)
 	func.OnServerInvoke = callback
+
+	-- Publish last, so nothing stays behind when the checks above fail.
+	remotes.Parent = RemoteContainter
+
+	local instance = self.instance
+	if instance then
+		instance:SetAttribute(NetworkerUtils.INSTANCE_ATTRIBUTE, self.networkTag)
+		self.instanceConn = instance.Destroying:Once(function()
+			self:destroy()
+		end)
+	end
 
 	return self
 end

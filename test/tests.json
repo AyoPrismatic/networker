@@ -1,7 +1,7 @@
 {
-	"passed": 35,
+	"passed": 36,
 	"failed": 0,
-	"known_failures": 5,
+	"known_failures": 4,
 	"tests": [
 		{"id": "module/surface", "status": "pass"},
 		{"id": "new/server-only-and-client-only", "status": "pass"},
@@ -28,7 +28,7 @@
 		{"id": "destroy/server-with-instance-clears-the-attribute", "status": "pass"},
 		{"id": "destroy/twice", "status": "pass"},
 		{"id": "bug/destroying-one-client-keeps-the-others", "status": "pass"},
-		{"id": "bug/failed-constructor-leaves-nothing", "status": "known_failure", "note": "upstream bug: folder and attribute stay after a failed validation"},
+		{"id": "bug/failed-constructor-leaves-nothing", "status": "pass"},
 		{"id": "bug/failed-access-registration-adds-nothing", "status": "pass"},
 		{"id": "bug/odd-method-selectors-only-warn", "status": "known_failure", "note": "upstream bug: a client can make the server error with a non-string method"},
 		{"id": "bug/no-arguments-stay-no-arguments", "status": "pass"},
