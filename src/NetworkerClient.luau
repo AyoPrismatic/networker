@@ -81,8 +81,11 @@ function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClien
 			return
 		end
 
-		assert(module[method], "Method " .. method .. " does not exist on networkTag " .. remotes.Name)
-		module[method](module, ...)
+		local callback = module[method]
+		if not callback then
+			error("Method " .. method .. " does not exist on networkTag " .. remotes.Name, 0)
+		end
+		callback(module, ...)
 	end)
 
 	return self
