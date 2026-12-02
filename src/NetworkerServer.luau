@@ -306,6 +306,7 @@ end
 	@return ()  
 ]=]
 function NetworkerServer.destroy(self: NetworkerServer): ()
+	self.func.OnServerInvoke = nil :: any
 	self.remotes:Destroy()
 	self:clearRecipients()
 	if self.instanceConn then

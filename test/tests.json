@@ -1,7 +1,7 @@
 {
-	"passed": 38,
+	"passed": 39,
 	"failed": 0,
-	"known_failures": 2,
+	"known_failures": 1,
 	"tests": [
 		{"id": "module/surface", "status": "pass"},
 		{"id": "new/server-only-and-client-only", "status": "pass"},
@@ -41,7 +41,7 @@
 		{"id": "client/same-method-listed-twice-errors", "status": "pass"},
 		{"id": "client/overridden-method-can-still-be-listed", "status": "pass"},
 		{"id": "bug/long-method-names-are-cut-in-warnings", "status": "pass"},
-		{"id": "bug/destroyed-server-drops-its-callback", "status": "known_failure", "note": "upstream bug: OnServerInvoke keeps the module alive"},
+		{"id": "bug/destroyed-server-drops-its-callback", "status": "pass"},
 		{"id": "bug/second-module-copy-shares-the-remotes-folder", "status": "known_failure", "note": "upstream bug: an Actor's copy creates a second _remotes folder"}
 	]
 }

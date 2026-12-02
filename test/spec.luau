@@ -524,7 +524,7 @@ test("bug/long-method-names-are-cut-in-warnings", function()
 	eq(string.find(S.warnings[2], string.rep("y", 100), 1, true), 1)
 end)
 
-known("bug/destroyed-server-drops-its-callback", "upstream bug: OnServerInvoke keeps the module alive", function()
+test("bug/destroyed-server-drops-its-callback", function()
 	local server = pair()
 	local func = server.func
 	server:destroy()
