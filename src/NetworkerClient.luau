@@ -63,15 +63,18 @@ function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClien
 	end
 
 	local remotes = script.Parent:WaitForChild("_remotes"):WaitForChild(self.networkTag) :: RemotesContainer
+	local event = remotes:WaitForChild("RemoteEvent") :: RemoteEvent
+	remotes:WaitForChild("RemoteFunction")
 	self.remotes = remotes
 
 	self.destroyingConn = remotes.Destroying:Once(function()
 		self:destroy()
 	end)
 
-	self.eventConn = remotes.RemoteEvent.OnClientEvent:Connect(function(method: string, key: string, ...: any?)
+	self.eventConn = event.OnClientEvent:Connect(function(method: string, ...: any?)
 		if method == NetworkerUtils.SET_TAG then
-			module[key] = ...
+			local key: any, value = ...
+			module[key] = value
 			if self.changedSignals[key] then
 				self.changedSignals[key]:Fire(module[key])
 			end
@@ -79,7 +82,7 @@ function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClien
 		end
 
 		assert(module[method], "Method " .. method .. " does not exist on networkTag " .. remotes.Name)
-		module[method](module, key, ...)
+		module[method](module, ...)
 	end)
 
 	return self

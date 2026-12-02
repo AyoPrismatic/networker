@@ -393,7 +393,7 @@ known("bug/odd-method-selectors-only-warn", "upstream bug: a client can make the
 	eq(#S.warnings, 4)
 end)
 
-known("bug/no-arguments-stay-no-arguments", "upstream bug: the client method gets one nil", function()
+test("bug/no-arguments-stay-no-arguments", function()
 	local n
 	local module = {}
 	function module:ping(...)

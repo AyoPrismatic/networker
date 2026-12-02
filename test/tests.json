@@ -1,7 +1,7 @@
 {
-	"passed": 29,
+	"passed": 30,
 	"failed": 0,
-	"known_failures": 11,
+	"known_failures": 10,
 	"tests": [
 		{"id": "module/surface", "status": "pass"},
 		{"id": "new/server-only-and-client-only", "status": "pass"},
@@ -31,7 +31,7 @@
 		{"id": "bug/failed-constructor-leaves-nothing", "status": "known_failure", "note": "upstream bug: folder and attribute stay after a failed validation"},
 		{"id": "bug/failed-access-registration-adds-nothing", "status": "known_failure", "note": "upstream bug: earlier entries stay callable"},
 		{"id": "bug/odd-method-selectors-only-warn", "status": "known_failure", "note": "upstream bug: a client can make the server error with a non-string method"},
-		{"id": "bug/no-arguments-stay-no-arguments", "status": "known_failure", "note": "upstream bug: the client method gets one nil"},
+		{"id": "bug/no-arguments-stay-no-arguments", "status": "pass"},
 		{"id": "bug/strict-index-metatable", "status": "known_failure", "note": "upstream bug: a function __index is called as an iterator"},
 		{"id": "bug/recreate-client-after-destroy", "status": "pass"},
 		{"id": "destroy/client-fire-and-fetch-error-afterwards", "status": "pass"},
