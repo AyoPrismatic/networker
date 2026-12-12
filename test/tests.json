@@ -1,5 +1,5 @@
 {
-	"passed": 45,
+	"passed": 46,
 	"failed": 0,
 	"known_failures": 0,
 	"tests": [
@@ -37,6 +37,7 @@
 		{"id": "destroy/client-fire-and-fetch-error-afterwards", "status": "pass"},
 		{"id": "bug/inherited-access-methods", "status": "pass"},
 		{"id": "bug/method-copied-from-the-class", "status": "pass"},
+		{"id": "client/access-walk-visits-each-table-in-a-cycle-once", "status": "pass"},
 		{"id": "bug/protected-metatable", "status": "pass"},
 		{"id": "client/same-method-listed-twice-errors", "status": "pass"},
 		{"id": "client/overridden-method-can-still-be-listed", "status": "pass"},

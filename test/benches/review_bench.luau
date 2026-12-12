@@ -137,6 +137,8 @@ H.bench(base, now, {
 			end
 		end,
 	},
+	{ "register 0 of 15 methods", object(0, 15), register(2000) },
+	{ "register 1 of 15 methods", object(1, 15), register(2000) },
 	{ "register 5 of 15 methods", object(5, 15), register(1000) },
 	{ "register 50 of 200 methods", object(50, 200), register(100) },
 }, 21)

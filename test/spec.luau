@@ -484,6 +484,25 @@ test("bug/method-copied-from-the-class", function()
 	eq(client:fetch("get"), "x")
 end)
 
+test("client/access-walk-visits-each-table-in-a-cycle-once", function()
+	local object, class = {}, {}
+	local seen = {}
+	local function iterate(t)
+		assert(not seen[t], "revisited a module")
+		seen[t] = true
+		return next, t
+	end
+	function class:get()
+		return "inherited"
+	end
+	setmetatable(object, { __index = class, __iter = iterate })
+	setmetatable(class, { __index = object, __iter = iterate })
+	local _, client = pair(object, { "get" })
+	eq(client:fetch("get"), "inherited")
+	eq(seen[object], true)
+	eq(seen[class], true)
+end)
+
 test("bug/protected-metatable", function()
 	local module = setmetatable({}, { __metatable = true })
 	function module:get()

@@ -131,17 +131,18 @@ function NetworkerServer.addClientAccess(self: NetworkerServer, module: any, met
 	end
 
 	local found: { [string]: any } = {}
-	local visited = {}
+	-- Plain modules need no cycle tracking. Allocate it only when following __index.
+	local visited: { [any]: boolean }?
 	local accessModule = module
-	while type(accessModule) == "table" and not visited[accessModule] do
-		visited[accessModule] = true
+	while type(accessModule) == "table" do
 		for funcName, func in accessModule do
 			-- A method can show up again further up the chain.
-			if not listed[func] or found[funcName] == func then
+			local count = listed[func]
+			if not count or found[funcName] == func then
 				continue
 			end
 
-			if self._accessLookup[funcName] or found[funcName] or listed[func] > 1 then
+			if self._accessLookup[funcName] or found[funcName] or count > 1 then
 				error("Client access method already exists: " .. funcName, 0)
 			elseif type(func) ~= "function" then
 				error("Client access method must be a function: " .. funcName, 0)
@@ -151,7 +152,16 @@ function NetworkerServer.addClientAccess(self: NetworkerServer, module: any, met
 		end
 
 		local metatable = getmetatable(accessModule)
-		accessModule = if type(metatable) == "table" then metatable.__index else nil
+		local parent = if type(metatable) == "table" then metatable.__index else nil
+		if type(parent) ~= "table" then
+			break
+		end
+		visited = visited or {}
+		visited[accessModule] = true
+		if visited[parent] then
+			break
+		end
+		accessModule = parent
 	end
 
 	for funcName, method in found do
