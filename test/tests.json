@@ -1,5 +1,5 @@
 {
-	"passed": 40,
+	"passed": 45,
 	"failed": 0,
 	"known_failures": 0,
 	"tests": [
@@ -42,6 +42,11 @@
 		{"id": "client/overridden-method-can-still-be-listed", "status": "pass"},
 		{"id": "bug/long-method-names-are-cut-in-warnings", "status": "pass"},
 		{"id": "bug/destroyed-server-drops-its-callback", "status": "pass"},
+		{"id": "client/alias-is-still-found-further-up-the-chain", "status": "pass"},
+		{"id": "client/error-further-up-the-chain-adds-nothing", "status": "pass"},
+		{"id": "client/module-is-read-by-generalized-iteration", "status": "pass"},
+		{"id": "client/access-list-is-read-by-generalized-iteration", "status": "pass"},
+		{"id": "client/module-as-its-own-access-list", "status": "pass"},
 		{"id": "bug/second-module-copy-shares-the-remotes-folder", "status": "pass"}
 	]
 }

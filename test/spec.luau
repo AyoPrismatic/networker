@@ -531,6 +531,102 @@ test("bug/destroyed-server-drops-its-callback", function()
 	eq(func.OnServerInvoke, nil)
 end)
 
+-- addClientAccess -----------------------------------------------------------------
+
+test("client/alias-is-still-found-further-up-the-chain", function()
+	local class = {}
+	class.__index = class
+	function class:get()
+		return "x"
+	end
+	local _, client = pair(setmetatable({ alias = class.get }, class), { "alias" })
+	eq(client:fetch("alias"), "x")
+	eq(client:fetch("get"), "x")
+end)
+
+test("client/error-further-up-the-chain-adds-nothing", function()
+	local class = {}
+	class.__index = class
+	function class:get() end
+	local object = setmetatable({ good = function() end }, class)
+	function object:get() end
+	local server, client = pair()
+	throws(function()
+		server:addClientAccess(object, { object.good, object.get, class.get })
+	end, "Client access method already exists: get")
+	client:fire("good")
+	client:fire("get")
+	eq(#S.warnings, 2)
+	server:addClientAccess(object, { object.good, object.get })
+end)
+
+test("client/module-is-read-by-generalized-iteration", function()
+	local receiver
+	local hidden = {
+		get = function(self)
+			receiver = self
+		end,
+	}
+	local walks = 0
+	local module = setmetatable({}, {
+		__iter = function()
+			walks += 1
+			return next, hidden
+		end,
+	})
+	local server, client = pair()
+	server:addClientAccess(module, {})
+	eq(walks, 1, "walks for an empty list")
+	server:addClientAccess(module, { hidden.get })
+	client:fire("get")
+	eq(receiver, module)
+end)
+
+test("client/access-list-is-read-by-generalized-iteration", function()
+	local module = {
+		a = function()
+			return "a"
+		end,
+		b = function()
+			return "b"
+		end,
+		c = function()
+			return "c"
+		end,
+	}
+	local server, client = pair()
+	server:addClientAccess(module, { [3] = module.a })
+	server:addClientAccess(module, { key = module.b })
+	server:addClientAccess(
+		module,
+		setmetatable({}, {
+			__iter = function()
+				return next, { module.c }
+			end,
+		})
+	)
+	server:addClientAccess(module, { print, print }) -- not in the module: ignored
+	eq(client:fetch("a"), "a")
+	eq(client:fetch("b"), "b")
+	eq(client:fetch("c"), "c")
+end)
+
+test("client/module-as-its-own-access-list", function()
+	local module = {
+		a = function()
+			return "a"
+		end,
+		b = function()
+			return "b"
+		end,
+	}
+	local name = newTag()
+	Networker.server.new(name, module, module)
+	local client = Networker.client.new(name, {})
+	eq(client:fetch("a"), "a")
+	eq(client:fetch("b"), "b")
+end)
+
 test("bug/second-module-copy-shares-the-remotes-folder", function()
 	local again = H.module("NetworkerServerCopy", networker, serverSource)
 	H.require(again)
