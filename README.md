@@ -3,7 +3,7 @@
 > It is not affiliated with or endorsed by the upstream author. For the original package, use `leifstout/networker` on Wally.
 >
 > ```toml
-> Networker = "ayoprismatic/networker@^1.0.0"
+> Networker = "ayoprismatic/networker@^1.0.1"
 > ```
 >
 > Every change is listed in [CHANGELOG.md](CHANGELOG.md).

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Reduced registration overhead in `addClientAccess` by allocating cycle tracking only when following a parent table and avoiding a repeated method lookup. The public API is unchanged.
+
 ## 1.0.0
 
 Fork of `leifstout/networker@0.3.1` (commit 5dfa444). Same public API. Depends on
