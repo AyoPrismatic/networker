@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2
 
 - Enabled strict checking and optimization level 2 for the package and its tests.
 - Marked `addClientAccess` for native compilation and skipped scanning plain modules when the access list yields no methods. Custom iterators still run.
