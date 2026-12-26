@@ -1,4 +1,6 @@
 --!strict
+--!optimize 2
+
 local RunService = game:GetService("RunService")
 
 local Packages = script.Parent.Parent
@@ -7,6 +9,8 @@ local NetworkerUtils = require(script.Parent.NetworkerUtils)
 
 type NetworkTag = NetworkerUtils.NetworkTag
 type RemotesContainer = NetworkerUtils.RemotesContainer
+-- A plain Wally link forwards the constructor but does not re-export Signal's types.
+type ChangedSignal<T...> = typeof(Signal.new<<T...>>())
 
 -- Remotes that already have a connection which drops events. Without any connection the
 -- engine queues them and replays them into the next client on the same tag.
@@ -28,7 +32,7 @@ export type NetworkerClient = typeof(setmetatable(
 		func: RemoteFunction?,
 		eventConn: RBXScriptConnection?,
 		destroyingConn: RBXScriptConnection?,
-		changedSignals: { [string]: Signal.Signal<any> },
+		changedSignals: { [string]: ChangedSignal<any> },
 	},
 	NetworkerClient
 ))
@@ -42,15 +46,13 @@ export type NetworkerClient = typeof(setmetatable(
 function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClient
 	assert(RunService:IsClient(), "NetworkerClient can only be created on the client")
 
-	local self = {
+	local self = setmetatable({
 		networkTag = networkTag,
 		changedSignals = {},
-	}
-
-	setmetatable(self, NetworkerClient)
+	}, NetworkerClient) :: NetworkerClient
 
 	if not RunService:IsRunning() then
-		return self :: any
+		return self
 	end
 
 	if typeof(networkTag) == "Instance" then
@@ -64,7 +66,7 @@ function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClien
 		self.networkTag = attributeTag
 	end
 
-	local remotes = script.Parent:WaitForChild("_remotes"):WaitForChild(self.networkTag) :: RemotesContainer
+	local remotes = script.Parent:WaitForChild("_remotes"):WaitForChild(self.networkTag :: string) :: RemotesContainer
 	local event = remotes:WaitForChild("RemoteEvent") :: RemoteEvent
 	self.remotes = remotes
 	self.event = event
@@ -74,21 +76,23 @@ function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClien
 		self:destroy()
 	end)
 
+	local receiver = module :: { [string]: any }
 	self.eventConn = event.OnClientEvent:Connect(function(method: string, ...: any?)
 		if method == NetworkerUtils.SET_TAG then
-			local key: any, value = ...
-			module[key] = value
-			if self.changedSignals[key] then
-				self.changedSignals[key]:Fire(module[key])
+			local key: string, value = ...
+			receiver[key] = value
+			local signal = self.changedSignals[key]
+			if signal then
+				signal:Fire(receiver[key])
 			end
 			return
 		end
 
-		local callback = module[method]
+		local callback: (({}, ...any) -> ())? = receiver[method]
 		if not callback then
 			error("Method " .. method .. " does not exist on networkTag " .. remotes.Name, 0)
 		end
-		callback(module, ...)
+		callback(receiver, ...)
 	end)
 
 	return self
@@ -99,12 +103,14 @@ end
 	@param key string -- The key of the signal  
 	@return Signal -- Returns the Signal  
 ]=]
-function NetworkerClient.getServerChangedSignal<T>(self: NetworkerClient, key: string): Signal.Signal<T>
-	if not self.changedSignals[key] then
-		self.changedSignals[key] = Signal.new()
+function NetworkerClient.getServerChangedSignal<T>(self: NetworkerClient, key: string): ChangedSignal<T>
+	local signal = self.changedSignals[key]
+	if not signal then
+		signal = Signal.new()
+		self.changedSignals[key] = signal
 	end
 
-	return self.changedSignals[key]
+	return signal
 end
 
 --[=[

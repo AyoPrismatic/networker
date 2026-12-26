@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 local server = require(script.NetworkerServer)
 local client = require(script.NetworkerClient)
 

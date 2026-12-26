@@ -1,3 +1,6 @@
+--!strict
+--!optimize 2
+
 --[=[
 	@type ClientAccess { (any) -> any }  
 	@within NetworkerServer  

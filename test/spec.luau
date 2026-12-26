@@ -1,11 +1,13 @@
---!nocheck
+--!strict
+--!optimize 2
+
 -- Networker spec. Run from the repo root after `wally install`: `lune run test/spec`
 -- (optional arg: id filter). Server and client run in one process on fake remotes; there is
 -- no upstream test suite. Results by id go to test/tests.json.
 
 local fs = require("@lune/fs")
 local H = require("./harness")
-local test, known, eq, deepEq, throws = H.test, H.known, H.eq, H.deepEq, H.throws
+local test, eq, deepEq, throws = H.test, H.eq, H.deepEq, H.throws
 local task, S = H.task, H.scheduler
 
 H.env.server, H.env.client = true, true
@@ -26,7 +28,7 @@ local function newTag()
 	return `tag{tag}`
 end
 -- A connected pair. serverModule's functions in `access` (list of names) are callable.
-local function pair(serverModule, access, clientModule)
+local function pair(serverModule: { [string]: any }?, access: { string }?, clientModule: {}?)
 	serverModule = serverModule or {}
 	local name = newTag()
 	local methods = {}
@@ -95,19 +97,20 @@ test("new/access-needs-module", function()
 end)
 
 test("new/client-waits-for-server", function()
-	local name, client = newTag(), nil
+	local name, client: { networkTag: string }? = newTag(), nil
 	task.spawn(function()
 		client = Networker.client.new(name, {})
 	end)
 	eq(client, nil)
 	Networker.server.new(name)
 	task.wait(0.1)
+	assert(client, "client did not resume when remotes were published")
 	eq(client.networkTag, name)
 end)
 
 test("new/instance-tag", function()
 	local part = H.instance("Folder", "Part")
-	local client
+	local client: { networkTag: string }?
 	task.spawn(function()
 		client = Networker.client.new(part, {}) -- waits for the attribute
 	end)
@@ -118,6 +121,7 @@ test("new/instance-tag", function()
 	eq(#id, 13)
 	eq(server.networkTag, id)
 	eq(server.instance, part)
+	assert(client, "client did not resume when the instance tag was set")
 	eq(client.networkTag, id)
 	throws(function()
 		Networker.server.new(part)
@@ -141,7 +145,7 @@ end)
 
 test("client/fire-and-fetch", function()
 	local module = { calls = {} }
-	function module:add(player, a, b)
+	function module:add(player, a: number, b: number)
 		table.insert(self.calls, { player, a, b })
 		return a + b, "two", nil, 4
 	end
@@ -283,8 +287,22 @@ test("server/recipients-changed-while-firing", function()
 	eq(#firedTo() >= 2, true)
 end)
 
+test("server/duplicate-recipients-remove-one-and-reuse-after-clear", function()
+	local server = pair()
+	server:addRecipient(other)
+	server:addRecipient(third)
+	server:addRecipient(other)
+	server:fireRecipients("ping")
+	server:removeRecipient(other)
+	server:fireRecipients("ping")
+	server:clearRecipients()
+	server:addRecipient(third)
+	server:fireRecipients("ping")
+	deepEq(firedTo(), { "Other", "Third", "Other", "Third", "Other", "Third" })
+end)
+
 test("server/set", function()
-	local clientModule = { coins = 0 }
+	local clientModule: { coins: number?, other: boolean? } = { coins = 0 }
 	local server, client = pair({}, {}, clientModule)
 	local log = {}
 	local signal = client:getServerChangedSignal("coins")
@@ -306,10 +324,25 @@ test("server/set", function()
 end)
 
 test("server/false-values", function()
-	local clientModule = {}
+	local clientModule: { flag: boolean? } = {}
 	local server = pair({}, {}, clientModule)
 	server:setAll("flag", false)
 	eq(clientModule.flag, false)
+end)
+
+test("server/changed-signal-observes-the-stored-value", function()
+	local state = setmetatable({}, {
+		__newindex = function(t, key, value: number)
+			rawset(t, key, math.min(value, 10))
+		end,
+	})
+	local server, client = pair({}, {}, state)
+	local observed = 0
+	client:getServerChangedSignal("score"):Connect(function(value: number)
+		observed = value
+	end)
+	server:set(me, "score", 42)
+	eq(observed, 10)
 end)
 
 -- Destroy ----------------------------------------------------------------------
@@ -486,7 +519,7 @@ end)
 
 test("client/access-walk-visits-each-table-in-a-cycle-once", function()
 	local object, class = {}, {}
-	local seen = {}
+	local seen: { [{}]: boolean } = {}
 	local function iterate(t)
 		assert(not seen[t], "revisited a module")
 		seen[t] = true
@@ -551,6 +584,36 @@ test("bug/destroyed-server-drops-its-callback", function()
 end)
 
 -- addClientAccess -----------------------------------------------------------------
+
+test("client/empty-access-keeps-methods-private-until-listed", function()
+	local module = {
+		get = function()
+			return 42
+		end,
+	}
+	local server, client = pair(module, {})
+	eq(client:fetch("get"), nil)
+	eq(#S.warnings, 1)
+	server:addClientAccess(module, { module.get })
+	server:addClientAccess(module, {})
+	eq(client:fetch("get"), 42)
+end)
+
+test("client/access-list-can-be-an-iterator", function()
+	local module = {
+		get = function()
+			return 42
+		end,
+	}
+	local server, client = pair()
+	server:addClientAccess(module, function(_, previous: number?): (number?, (() -> number)?)
+		if not previous then
+			return 1, module.get
+		end
+		return nil, nil
+	end)
+	eq(client:fetch("get"), 42)
+end)
 
 test("client/alias-is-still-found-further-up-the-chain", function()
 	local class = {}

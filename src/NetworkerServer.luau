@@ -1,4 +1,6 @@
 --!strict
+--!optimize 2
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
@@ -56,20 +58,19 @@ export type NetworkerServer = typeof(setmetatable(
 function NetworkerServer.new(networkTag: NetworkTag, module: {}?, clientAccess: ClientAccess?): NetworkerServer
 	assert(RunService:IsServer(), "NetworkerServer can only be created on the server")
 
-	local self = setmetatable({
-		networkTag = networkTag,
-		_accessLookup = {},
-	}, NetworkerServer)
-
 	local remotes = Instance.new("Folder")
 	local event = Instance.new("RemoteEvent")
 	local func = Instance.new("RemoteFunction")
 	event.Parent = remotes
 	func.Parent = remotes
 
-	self.remotes = remotes :: RemotesContainer
-	self.event = event
-	self.func = func
+	local self: NetworkerServer = setmetatable({
+		networkTag = networkTag,
+		_accessLookup = {},
+		remotes = remotes :: RemotesContainer,
+		event = event,
+		func = func,
+	}, NetworkerServer)
 
 	if typeof(networkTag) == "Instance" then
 		local instance = networkTag :: Instance
@@ -124,10 +125,18 @@ end
 	@param methods ClientAccess -- The methods that the client is allowed to call
 	@return ()  
 ]=]
+@native
 function NetworkerServer.addClientAccess(self: NetworkerServer, module: any, methods: { any }): ()
 	local listed: { [any]: number } = {}
+	local hasMethods = false
 	for _, method in methods do
+		hasMethods = true
 		listed[method] = (listed[method] or 0) + 1
+	end
+
+	-- A module with a metatable may have an observable __iter even for an empty list.
+	if not hasMethods and getmetatable(module) == nil then
+		return
 	end
 
 	local found: { [string]: any } = {}
@@ -178,12 +187,12 @@ end
 	@return ()  
 ]=]
 function NetworkerServer.addRecipient(self: NetworkerServer, player: Player): ()
-	if not self.recipients then
-		self.recipients = {}
+	local recipients = self.recipients
+	if recipients then
+		table.insert(recipients, player)
+	else
+		self.recipients = { player }
 	end
-
-	assert(self.recipients, "Recipients list is nil")
-	table.insert(self.recipients, player)
 end
 
 --[=[
@@ -192,13 +201,14 @@ end
 	@return ()  
 ]=]
 function NetworkerServer.removeRecipient(self: NetworkerServer, player: Player): ()
-	if not self.recipients then
+	local recipients = self.recipients
+	if not recipients then
 		return
 	end
 
-	local index = table.find(self.recipients, player)
+	local index = table.find(recipients, player)
 	if index then
-		table.remove(self.recipients, index)
+		table.remove(recipients, index)
 	end
 end
 
@@ -219,7 +229,7 @@ end
 ]=]
 function NetworkerServer.fire(self: NetworkerServer, players: PlayerGroup, method: string, ...: any?): ()
 	if typeof(players) == "Instance" then
-		self.event:FireClient(players, method, ...)
+		self.event:FireClient(players :: Player, method, ...)
 		return
 	end
 

@@ -1,5 +1,5 @@
 {
-	"passed": 46,
+	"passed": 50,
 	"failed": 0,
 	"known_failures": 0,
 	"tests": [
@@ -22,8 +22,10 @@
 		{"id": "server/missing-client-method-errors", "status": "pass"},
 		{"id": "server/recipients", "status": "pass"},
 		{"id": "server/recipients-changed-while-firing", "status": "pass"},
+		{"id": "server/duplicate-recipients-remove-one-and-reuse-after-clear", "status": "pass"},
 		{"id": "server/set", "status": "pass"},
 		{"id": "server/false-values", "status": "pass"},
+		{"id": "server/changed-signal-observes-the-stored-value", "status": "pass"},
 		{"id": "destroy/server-destroys-client-and-frees-the-tag", "status": "pass"},
 		{"id": "destroy/server-with-instance-clears-the-attribute", "status": "pass"},
 		{"id": "destroy/twice", "status": "pass"},
@@ -43,6 +45,8 @@
 		{"id": "client/overridden-method-can-still-be-listed", "status": "pass"},
 		{"id": "bug/long-method-names-are-cut-in-warnings", "status": "pass"},
 		{"id": "bug/destroyed-server-drops-its-callback", "status": "pass"},
+		{"id": "client/empty-access-keeps-methods-private-until-listed", "status": "pass"},
+		{"id": "client/access-list-can-be-an-iterator", "status": "pass"},
 		{"id": "client/alias-is-still-found-further-up-the-chain", "status": "pass"},
 		{"id": "client/error-further-up-the-chain-adds-nothing", "status": "pass"},
 		{"id": "client/module-is-read-by-generalized-iteration", "status": "pass"},
